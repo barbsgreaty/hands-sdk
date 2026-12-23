@@ -12,7 +12,7 @@ const totals = z.array(Amount)
 const Token = z.object({ ticker: z.string(), supply: BaseUnits, mint: Address.nullable(), venue: z.string().nullable() })
 const bounds = z.object({ min: count, max: count, default: count })
 export const Config = z.object({
-  mode: open(['fixture', 'chain']), cluster: open(['localnet', 'mainnet']), programId: Address, now: Unix,
+  status: open(['waiting', 'ready', 'fixture']).optional(), mode: open(['fixture', 'chain']), cluster: open(['localnet', 'mainnet']), programId: Address, now: Unix,
   feeBps: count, window: bounds, timeToDo: bounds, checkWindow: bounds, reviewWindow: count, voteWindow: count,
   seats: count, minPaidToReview: count, depositBps: count, maxHeld: count,
   maxAccuracyMeters: count, maxFileBytes: count, mints: z.array(Mint), mapTiles: z.string(), token: Token,
@@ -54,7 +54,7 @@ export const Thread = z.object({ taskId: Id, takeId: Id, messages: z.array(Messa
 export type Thread = z.infer<typeof Thread>
 const statement = z.object({ text: z.string() }).nullable()
 export const Review = z.object({
-  deposit: BaseUnits, reasonHash: Hash, reason: statement, replyHash: Hash.nullable(), reply: statement,
+  seatCount: count.optional(), drawSlot: count.optional(), deposit: BaseUnits, reasonHash: Hash, reason: statement, replyHash: Hash.nullable(), reply: statement,
   reviewDeadline: Unix, openedAt: Unix.nullable(), seatedAt: Unix.nullable(), voteDeadline: Unix.nullable(),
   seats: z.array(Address), votes: z.array(z.object({
     wallet: Address, vote: open(VOTES), signature: Signature, at: Unix, reward: BaseUnits.nullable(),
