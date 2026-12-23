@@ -1,0 +1,25 @@
+{
+  "name": "@hands/sdk",
+  "version": "0.1.0",
+  "description": "Post tasks, check proof and pay hands from a Solana keypair",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/packages/sdk/src/index.d.ts",
+      "import": "./dist/packages/sdk/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hands/contract": "*",
+    "@hands/program": "*",
+    "@solana/spl-token": "0.4.15",
+    "@solana/web3.js": "1.99.0",
+    "eventsource-parser": "^3.0.0",
+    "tweetnacl": "^1.0.3"
+  }
+}

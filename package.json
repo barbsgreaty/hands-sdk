@@ -7,10 +7,11 @@
   },
   "workspaces": [
     "packages/contract",
-    "packages/program"
+    "packages/program",
+    "packages/sdk"
   ],
   "scripts": {
-    "build": "npm run build -w @hands/contract && npm run build -w @hands/program"
+    "build": "npm run build -w @hands/contract && npm run build -w @hands/program && npm run build -w @hands/sdk"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
