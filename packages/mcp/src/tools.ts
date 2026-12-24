@@ -1,4 +1,4 @@
-import { type Hands, type Duration, whole, type TaskRow } from '@hands/sdk'
+import { type Hands, type Duration, whole, type TaskRow } from 'hands-sdk'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { handContent, proofContent, text } from './proof.js'

@@ -1,4 +1,4 @@
-import type { TaskProof } from '@hands/sdk'
+import type { TaskProof } from 'hands-sdk'
 import type { CallToolResult, TextContent } from '@modelcontextprotocol/sdk/types.js'
 import sharp from 'sharp'
 

@@ -1,8 +1,11 @@
 import './buffer.js'
-import { BN, BorshCoder } from '@coral-xyz/anchor'
+import * as anchor from '@coral-xyz/anchor'
 import { Buffer } from 'buffer'
 import { PublicKey } from '@solana/web3.js'
 import { IDL, type ProgramAccounts, type ProgramEvent } from './idl.js'
+
+// Anchor is CommonJS on Node, whose older releases find no named exports in it, and ESM in a bundle.
+const { BN, BorshCoder } = (anchor as unknown as { default?: typeof anchor }).default ?? anchor
 
 export const coder = new BorshCoder(IDL)
 

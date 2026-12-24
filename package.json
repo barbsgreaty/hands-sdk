@@ -12,10 +12,11 @@
     "packages/mcp"
   ],
   "scripts": {
-    "build": "npm run build -w @hands/contract && npm run build -w @hands/program && npm run build -w @hands/sdk && npm run build -w @hands/mcp"
+    "build": "npm run build -w @hands/contract && npm run build -w @hands/program && npm run build -w hands-sdk && npm run build -w hands-mcp"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "tsup": "^8.5.0",
     "typescript": "~5.9.3"
   }
 }

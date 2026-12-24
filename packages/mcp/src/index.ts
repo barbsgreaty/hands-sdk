@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises'
-import { createHands } from '@hands/sdk'
+import { createHands } from 'hands-sdk'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { Keypair } from '@solana/web3.js'
 import { createServer } from './tools.js'
