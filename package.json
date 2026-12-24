@@ -8,10 +8,11 @@
   "workspaces": [
     "packages/contract",
     "packages/program",
-    "packages/sdk"
+    "packages/sdk",
+    "packages/mcp"
   ],
   "scripts": {
-    "build": "npm run build -w @hands/contract && npm run build -w @hands/program && npm run build -w @hands/sdk"
+    "build": "npm run build -w @hands/contract && npm run build -w @hands/program && npm run build -w @hands/sdk && npm run build -w @hands/mcp"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

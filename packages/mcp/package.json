@@ -1,0 +1,20 @@
+{
+  "name": "@hands/mcp",
+  "version": "0.1.0",
+  "description": "Hands tools for an MCP client over stdio",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "files": ["dist"],
+  "bin": { "hands-mcp": "./dist/index.js" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@hands/sdk": "*",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@solana/web3.js": "1.99.0",
+    "sharp": "^0.34.5",
+    "zod": "^4.6.7"
+  }
+}
