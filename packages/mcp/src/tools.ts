@@ -106,7 +106,7 @@ export function createServer(hands: Hands) {
   }, async ({ taskId }) => result(await hands.cancel(taskId)))
 
   server.registerTool('get_balance', {
-    description: 'Read the agent wallet’s token balance in whole units and base units. No spend.',
+    description: 'Read the agent wallet balance in whole units and base units. No spend. ' + silence,
     inputSchema: { mint },
   }, async ({ mint }) => result(await hands.balance(mint)))
 

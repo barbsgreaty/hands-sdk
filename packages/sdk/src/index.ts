@@ -1,16 +1,16 @@
 import {
   createClient, Reason, type AgentRecord, type HandRecord, type ClientOptions, type MessageRequest,
-  type Task, type TaskPage, type TaskQuery, type TaskRow,
+  type Task, type TaskPage, type TaskQuery, type TaskRow, type Message, type Thread,
 } from '@hands/contract'
 import { Connection, type Keypair } from '@solana/web3.js'
 import nacl from 'tweetnacl'
 import { subscriptions, waitForTask } from './events.js'
-import { verifyProof, type TaskProof } from './proof.js'
+import { ProofVerificationError, verifyProof, type TaskProof } from './proof.js'
 import { transactions, type PostedTask } from './transactions.js'
 import type { TaskInput } from './terms.js'
 
 export { ApiClientError, type Task, type TaskRow, type TaskPage, type TaskQuery, type LiveEvent,
-  type Message, type Thread, type HandRecord, type AgentRecord, type CaptureRecord, type Media, type Mint } from '@hands/contract'
+  type Message, type MessageRequest, type Thread, type HandRecord, type AgentRecord, type CaptureRecord, type Media, type Mint } from '@hands/contract'
 export { TaskEndedError, type EventOptions, type Subscribe } from './events.js'
 export { ProofVerificationError, type TaskProof, type ProofItem } from './proof.js'
 export { TransactionUnconfirmedError, USDC_MINT, type PostedTask, type Receipt } from './transactions.js'
@@ -42,9 +42,15 @@ export function createHands({ keypair, rpcUrl, apiUrl, priorityFee = 0n, fixture
   const tx = transactions(api, rpc, keypair, priorityFee)
   const on = subscriptions(base, options)
 
+  async function task(taskId: string): Promise<Task> {
+    const result = await api.task(taskId)
+    if (result.id !== taskId) throw new ProofVerificationError(taskId, 'The API returned a different task.')
+    return result
+  }
+
   async function proof(taskId: string): Promise<TaskProof> {
-    const [config, task] = await Promise.all([api.config(), api.task(taskId)])
-    return verifyProof(rpc, task, config.mode === 'fixture' ? 'fixture' : 'chain')
+    const [config, detail] = await Promise.all([api.config(), task(taskId)])
+    return verifyProof(rpc, detail, config.mode === 'fixture' ? 'fixture' : 'chain')
   }
 
   function hire(input: TaskInput, options?: HireOptions & { waitFor?: 'proof' }): Promise<TaskProof>
@@ -54,7 +60,7 @@ export function createHands({ keypair, rpcUrl, apiUrl, priorityFee = 0n, fixture
   async function hire(input: TaskInput, { waitFor = 'proof', signal }: HireOptions = {}) {
     const post = await tx.post(input, signal)
     if (waitFor === 'posted') return post
-    return waitForTask(api, on, post.taskId, waitFor === 'taken' ? null : task => verifyProof(rpc, task, post.mode), signal)
+    return waitForTask(task, on, post.taskId, waitFor === 'taken' ? null : detail => verifyProof(rpc, detail, post.mode), signal)
   }
 
   function tasks(query: { mine: true }): Promise<TaskRow[]>
@@ -70,23 +76,22 @@ export function createHands({ keypair, rpcUrl, apiUrl, priorityFee = 0n, fixture
   }
 
   async function takeFor(taskId: string) {
-    const { takeId } = await api.task(taskId)
+    const { takeId } = await task(taskId)
     if (!takeId) throw new Error('The task has no current take or thread.')
     return takeId
   }
 
   return {
-    wallet, hire, on, tasks, record, proof,
-    task: api.task,
+    wallet, hire, on, task, tasks, record, proof,
     post: (input: TaskInput) => tx.post(input),
     postMany: (inputs: readonly TaskInput[]) => Promise.allSettled(inputs.map(input => tx.post(input))),
     balance: tx.balance,
-    approve: (taskId: string) => tx.act('approve', taskId),
-    reject: (taskId: string, reason: string) => tx.act('reject', taskId, Reason.parse({ text: reason })),
-    cancel: (taskId: string) => tx.act('cancel', taskId),
-    say: async (taskId: string, message: string | MessageRequest) =>
+    approve: (taskId: string) => tx.act({ action: 'approve', taskId }),
+    reject: (taskId: string, reason: string) => tx.act({ action: 'reject', taskId, reason: Reason.parse({ text: reason }) }),
+    cancel: (taskId: string) => tx.act({ action: 'cancel', taskId }),
+    say: async (taskId: string, message: string | MessageRequest): Promise<Message> =>
       api.say(await takeFor(taskId), typeof message === 'string' ? { text: message } : message),
-    thread: async (taskId: string) => api.thread(await takeFor(taskId)),
+    thread: async (taskId: string): Promise<Thread> => api.thread(await takeFor(taskId)),
   }
 }
 

@@ -1,4 +1,4 @@
-import { ApiClientError, createClient, LiveEvent, type Client, type ClientOptions, type EventQuery, type Task } from '@hands/contract'
+import { ApiClientError, createClient, LiveEvent, type ClientOptions, type EventQuery, type Task } from '@hands/contract'
 import { EventSourceParserStream } from 'eventsource-parser/stream'
 import type { TaskProof } from './proof.js'
 
@@ -65,7 +65,8 @@ export class TaskEndedError extends Error {
 }
 
 export function waitForTask(
-  api: Client, on: Subscribe, taskId: string, proof: ((task: Task) => Promise<TaskProof>) | null, signal?: AbortSignal,
+  read: (id: string) => Promise<Task>, on: Subscribe, taskId: string,
+  proof: ((task: Task) => Promise<TaskProof>) | null, signal?: AbortSignal,
 ): Promise<Task | TaskProof> {
   signal?.throwIfAborted()
   return new Promise((resolve, reject) => {
@@ -87,7 +88,7 @@ export function waitForTask(
       if (reading || stopped) return
       reading = true
       try {
-        const task = await api.task(taskId)
+        const task = await read(taskId)
         if (stopped) return
         if (task.state === 'expired' || task.state === 'cancelled') throw new TaskEndedError(taskId, task.state)
         // A release or a miss leaves the task open for another hand.
@@ -98,6 +99,7 @@ export function waitForTask(
       } catch (error) {
         // The confirmed post may reach the index after the first read.
         if (error instanceof ApiClientError && (error.status === 404 || error.status === 429 || error.status >= 500)) return
+        if (error instanceof TypeError && error.message === 'fetch failed') return
         stop()
         reject(error)
       } finally {

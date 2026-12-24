@@ -15,6 +15,7 @@ const registry = registryFromIdls(IDL)
 for (const program of [TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID]) registry.set(program.toBase58(), TOKEN_ERRORS)
 
 export type Receipt = { mode: 'chain' | 'fixture'; taskId: string; signature: string }
+type AgentAction = { action: 'approve' | 'cancel'; taskId: string } | { action: 'reject'; taskId: string; reason: { text: string } }
 export type PostedTask = Receipt & {
   id: bigint | null
   mint: Mint
@@ -144,12 +145,10 @@ export function transactions(api: Client, rpc: Connection, keypair: Keypair, mic
     return config
   }
 
-  async function act(action: 'approve' | 'reject' | 'cancel', taskId: string, reason?: { text: string }): Promise<Receipt> {
+  async function act(request: AgentAction): Promise<Receipt> {
+    const { action, taskId } = request
     const config = await api.config()
-    if (config.mode === 'fixture') {
-      const build = await api.build(action === 'reject' ? { action, taskId, reason: reason! } : { action, taskId })
-      return fixture(api, build)
-    }
+    if (config.mode === 'fixture') return fixture(api, await api.build(request))
     checkProgram(config)
     const task = await readTask(rpc, new PublicKey(taskId))
     if (!task || !task.agent.equals(agent) || taskPda(agent, task.id).toBase58() !== taskId) {
@@ -157,12 +156,14 @@ export function transactions(api: Client, rpc: Connection, keypair: Keypair, mic
     }
     const { tokenProgram } = await mintInfo(rpc, task.mint)
     const input = { task, tokenProgram, payer: agent }
+    if (action === 'reject') {
+      const hash = hashJson(request.reason)
+      const staged = await api.build(request)
+      if (staged.hash && staged.hash !== hash) throw new Error('The stored rejection reason differs from the request.')
+      return send(taskId, buildReject({ task, tokenProgram, reasonHash: Buffer.from(hash, 'hex') }))
+    }
     if (action === 'cancel') return send(taskId, buildCancelTask(input))
-    if (action === 'approve') return send(taskId, buildApprove({ ...input, config: await currentConfig() }))
-    const hash = hashJson(reason)
-    const staged = await api.build({ action, taskId, reason: reason! })
-    if (staged.hash && staged.hash !== hash) throw new Error('The stored rejection reason differs from the request.')
-    return send(taskId, buildReject({ task, tokenProgram, reasonHash: Buffer.from(hash, 'hex') }))
+    return send(taskId, buildApprove({ ...input, config: await currentConfig() }))
   }
 
   async function balance(mint?: string) {
