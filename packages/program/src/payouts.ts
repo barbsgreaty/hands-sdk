@@ -24,14 +24,14 @@ export type CloseReviewInput = PayoutInput & {
   voterTokens?: readonly (PublicKey | undefined)[]
 }
 
-// A supplied account already exists. Only create default destinations that will receive tokens.
+// On deadline steps the program opens positive destinations itself except for the fee.
 function destinations({ task, tokenProgram, payer }: RefundInput) {
   const setup: TransactionInstruction[] = []
   const ata = (owner: PublicKey) => getAssociatedTokenAddressSync(task.mint, owner, true, tokenProgram)
-  function receive(owner: PublicKey, supplied?: PublicKey, paid = true) {
+  function receive(owner: PublicKey, supplied: PublicKey | undefined, create: boolean) {
     if (supplied) return supplied
     const address = ata(owner)
-    if (paid && !setup.some(ix => ix.keys[1].pubkey.equals(address))) {
+    if (create && !setup.some(ix => ix.keys[1].pubkey.equals(address))) {
       setup.push(createAssociatedTokenAccountIdempotentInstruction(payer, address, owner, task.mint, tokenProgram))
     }
     return address
@@ -48,18 +48,19 @@ function funds({ task, tokenProgram }: RefundInput, agentTokens: PublicKey) {
 
 function refund(name: 'cancel_task' | 'expire_task' | 'close_rejection', input: RefundInput) {
   const { setup, receive } = destinations(input)
-  const accounts = funds(input, receive(input.task.agent, input.agentTokens))
-  const ix = name === 'close_rejection'
-    ? instruction(name, { ...accounts, review: reviewPda(accounts.task) })
-    : instruction(name, accounts)
-  return [...setup, ix]
+  const accounts = funds(input, receive(input.task.agent, input.agentTokens, name === 'cancel_task'))
+  if (name === 'cancel_task') return [...setup, instruction(name, accounts)]
+  const deadline = { ...accounts, payer: input.payer }
+  return [name === 'close_rejection'
+    ? instruction(name, { ...deadline, review: reviewPda(accounts.task) })
+    : instruction(name, deadline)]
 }
 
 export const buildCancelTask = (input: RefundInput) => refund('cancel_task', input)
 export const buildExpireTask = (input: RefundInput) => refund('expire_task', input)
 export const buildCloseRejection = (input: RefundInput) => refund('close_rejection', input)
 
-function payout(input: PayoutInput, paid: boolean, depositReturn: bigint) {
+function payout(input: PayoutInput, action: 'approve' | 'settle' | 'close_review', paid = true) {
   const { task, config } = input
   const { setup, ata, receive } = destinations(input)
   const feeDue = paid && task.fee > 0n
@@ -67,35 +68,41 @@ function payout(input: PayoutInput, paid: boolean, depositReturn: bigint) {
     throw new Error("Use the fee recipient's associated token account for this mint.")
   }
 
-  const handTokens = receive(task.hand, input.handTokens, paid)
-  const agentTokens = receive(task.agent, input.agentTokens, !paid || task.expenseCap > task.expense || depositReturn > 0n)
+  const handTokens = receive(task.hand, input.handTokens, action === 'approve')
+  const agentTokens = receive(task.agent, input.agentTokens, action === 'approve' && task.expenseCap > task.expense)
   const feeTokens = receive(config.feeRecipient, input.feeTokens, feeDue)
   const accounts = {
     ...funds(input, agentTokens),
     agent_record: agentRecordPda(task.agent), hand_record: handRecordPda(task.hand),
     hand_tokens: handTokens, fee_tokens: feeTokens,
   }
-  return { setup, accounts, receive }
+  return { setup, accounts, ata }
 }
 
 export function buildApprove(input: PayoutInput) {
-  const { setup, accounts } = payout(input, true, 0n)
+  const { setup, accounts } = payout(input, 'approve')
   return [...setup, instruction('approve', accounts)]
 }
 
 export function buildSettle(input: PayoutInput) {
-  const { setup, accounts } = payout(input, true, 0n)
-  return [...setup, instruction('settle', accounts)]
+  const { setup, accounts } = payout(input, 'settle')
+  return [...setup, instruction('settle', { ...accounts, hand: input.task.hand, payer: input.payer })]
 }
 
 export function buildCloseReview(input: CloseReviewInput) {
   const { review, voterTokens } = input
   const voters = review.votes.flatMap((vote, seat) => vote === null ? [] : [seat])
   const refunds = review.votes.filter(vote => vote === 'refund').length
-  const count = BigInt(voters.length)
-  const remainder = count === 0n ? review.deposit : review.deposit % count
-  const { setup, accounts, receive } = payout(input, refunds * 2 <= review.seats, remainder)
-  // The program expects one remaining account for each vote, even when the share rounds to zero.
-  const remaining = voters.map(seat => receive(review.reviewers[seat], voterTokens?.[seat], review.deposit >= count))
-  return [...setup, instruction('close_review', { ...accounts, review: reviewPda(accounts.task) }, {}, remaining)]
+  const { setup, accounts, ata } = payout(input, 'close_review', refunds * 2 <= review.seats)
+  // Each voter needs a wallet and a token account, even when the share rounds to zero.
+  const remaining = voters.flatMap(seat => {
+    const wallet = review.reviewers[seat]
+    return [
+      { pubkey: wallet, isSigner: false, isWritable: false },
+      { pubkey: voterTokens?.[seat] ?? ata(wallet), isSigner: false, isWritable: true },
+    ]
+  })
+  return [...setup, instruction('close_review', {
+    ...accounts, review: reviewPda(accounts.task), hand: input.task.hand, payer: input.payer,
+  }, {}, remaining)]
 }

@@ -17,4 +17,13 @@ export const readTask = (connection: Connection, task: PublicKey) => read(connec
 export const readReview = (connection: Connection, task: PublicKey) => read(connection, 'Review', reviewPda(task))
 export const readAgentRecord = (connection: Connection, agent: PublicKey) => read(connection, 'AgentRecord', agentRecordPda(agent))
 export const readHandRecord = (connection: Connection, hand: PublicKey) => read(connection, 'HandRecord', handRecordPda(hand))
-export const readRoll = (connection: Connection) => read(connection, 'Roll', rollPda())
+/** The wallet and join slot at a given roll index always move together. */
+export async function readRoll(connection: Connection) {
+  const roll = await read(connection, 'Roll', rollPda())
+  if (!roll) return null
+  return {
+    entries: roll.entries,
+    reviewers: roll.entries.map(entry => entry.reviewer),
+    joinedSlots: roll.entries.map(entry => entry.joinedSlot),
+  }
+}

@@ -250,6 +250,24 @@ export const IDL = {
           "writable": true
         },
         {
+          "name": "rent",
+          "accounts": [
+            {
+              "name": "payer",
+              "writable": true,
+              "signer": true
+            },
+            {
+              "name": "system_program",
+              "address": "11111111111111111111111111111111"
+            },
+            {
+              "name": "associated_token_program",
+              "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+            }
+          ]
+        },
+        {
           "name": "event_authority"
         },
         {
@@ -385,6 +403,27 @@ export const IDL = {
           "writable": true
         },
         {
+          "name": "hand"
+        },
+        {
+          "name": "rent",
+          "accounts": [
+            {
+              "name": "payer",
+              "writable": true,
+              "signer": true
+            },
+            {
+              "name": "system_program",
+              "address": "11111111111111111111111111111111"
+            },
+            {
+              "name": "associated_token_program",
+              "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+            }
+          ]
+        },
+        {
           "name": "event_authority"
         },
         {
@@ -484,6 +523,24 @@ export const IDL = {
             },
             {
               "name": "token_program"
+            }
+          ]
+        },
+        {
+          "name": "rent",
+          "accounts": [
+            {
+              "name": "payer",
+              "writable": true,
+              "signer": true
+            },
+            {
+              "name": "system_program",
+              "address": "11111111111111111111111111111111"
+            },
+            {
+              "name": "associated_token_program",
+              "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
             }
           ]
         },
@@ -1379,6 +1436,27 @@ export const IDL = {
           ]
         },
         {
+          "name": "hand"
+        },
+        {
+          "name": "rent",
+          "accounts": [
+            {
+              "name": "payer",
+              "writable": true,
+              "signer": true
+            },
+            {
+              "name": "system_program",
+              "address": "11111111111111111111111111111111"
+            },
+            {
+              "name": "associated_token_program",
+              "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+            }
+          ]
+        },
+        {
           "name": "event_authority"
         },
         {
@@ -1983,7 +2061,7 @@ export const IDL = {
     {
       "code": 6008,
       "name": "InvalidWindow",
-      "msg": "Choose a window with a future end, positive length and duration within Config."
+      "msg": "Use a positive window ending in the future. Both its length and time until it ends must fit max_window."
     },
     {
       "code": 6009,
@@ -2023,7 +2101,7 @@ export const IDL = {
     {
       "code": 6016,
       "name": "WrongVoters",
-      "msg": "Supply one writable token account per voter in seat order."
+      "msg": "Supply each voter's wallet then writable token account in seat order."
     },
     {
       "code": 6017,
@@ -2586,6 +2664,10 @@ export const IDL = {
             "type": "pubkey"
           },
           {
+            "name": "joined_slot",
+            "type": "u64"
+          },
+          {
             "name": "index",
             "type": "u32"
           },
@@ -2711,6 +2793,14 @@ export const IDL = {
           },
           {
             "name": "rent_to_agent",
+            "type": "u64"
+          },
+          {
+            "name": "payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "rent_to_payer",
             "type": "u64"
           }
         ]
@@ -2884,10 +2974,30 @@ export const IDL = {
         "kind": "struct",
         "fields": [
           {
-            "name": "reviewers",
+            "name": "entries",
             "type": {
-              "vec": "pubkey"
+              "vec": {
+                "defined": {
+                  "name": "RollEntry"
+                }
+              }
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RollEntry",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "reviewer",
+            "type": "pubkey"
+          },
+          {
+            "name": "joined_slot",
+            "type": "u64"
           }
         ]
       }
@@ -3358,6 +3468,7 @@ export type InitConfigEvent = {
 export type JoinRollEvent = {
   at: bigint
   hand: PublicKey
+  joinedSlot: bigint
   index: number
   len: number
 }
@@ -3388,6 +3499,8 @@ export type Payments = {
   reviewerAmounts: [bigint, bigint, bigint]
   reviewerTokens: [PublicKey, PublicKey, PublicKey]
   rentToAgent: bigint
+  payer: PublicKey
+  rentToPayer: bigint
 }
 
 export type PostTaskEvent = {
@@ -3425,7 +3538,12 @@ export type Review = {
 }
 
 export type Roll = {
-  reviewers: PublicKey[]
+  entries: RollEntry[]
+}
+
+export type RollEntry = {
+  reviewer: PublicKey
+  joinedSlot: bigint
 }
 
 export type SeatReviewEvent = {
@@ -3538,10 +3656,10 @@ export type ProgramEvent =
 export type InstructionAccounts = {
   approve: 'agent' | 'task' | 'mint' | 'escrow' | 'agent_tokens' | 'token_program' | 'config' | 'agent_record' | 'hand_record' | 'hand_tokens' | 'fee_tokens' | 'event_authority' | 'program'
   cancel_task: 'agent' | 'task' | 'mint' | 'escrow' | 'agent_tokens' | 'token_program' | 'event_authority' | 'program'
-  close_rejection: 'agent' | 'task' | 'mint' | 'escrow' | 'agent_tokens' | 'token_program' | 'review' | 'event_authority' | 'program'
-  close_review: 'agent' | 'task' | 'mint' | 'escrow' | 'agent_tokens' | 'token_program' | 'config' | 'agent_record' | 'hand_record' | 'hand_tokens' | 'fee_tokens' | 'review' | 'event_authority' | 'program'
+  close_rejection: 'agent' | 'task' | 'mint' | 'escrow' | 'agent_tokens' | 'token_program' | 'review' | 'payer' | 'system_program' | 'associated_token_program' | 'event_authority' | 'program'
+  close_review: 'agent' | 'task' | 'mint' | 'escrow' | 'agent_tokens' | 'token_program' | 'config' | 'agent_record' | 'hand_record' | 'hand_tokens' | 'fee_tokens' | 'review' | 'hand' | 'payer' | 'system_program' | 'associated_token_program' | 'event_authority' | 'program'
   expire_take: 'task' | 'hand_record' | 'event_authority' | 'program'
-  expire_task: 'agent' | 'task' | 'mint' | 'escrow' | 'agent_tokens' | 'token_program' | 'event_authority' | 'program'
+  expire_task: 'agent' | 'task' | 'mint' | 'escrow' | 'agent_tokens' | 'token_program' | 'payer' | 'system_program' | 'associated_token_program' | 'event_authority' | 'program'
   init_config: 'authority' | 'program_data' | 'config' | 'roll' | 'system_program' | 'event_authority' | 'program'
   join_roll: 'hand' | 'payer' | 'config' | 'hand_record' | 'roll' | 'system_program' | 'event_authority' | 'program'
   leave_roll: 'hand' | 'payer' | 'hand_record' | 'roll' | 'last_record' | 'event_authority' | 'program'
@@ -3551,7 +3669,7 @@ export type InstructionAccounts = {
   release_task: 'hand' | 'payer' | 'task' | 'hand_record' | 'event_authority' | 'program'
   seat_review: 'task' | 'review' | 'roll' | 'slot_hashes' | 'event_authority' | 'program'
   set_config: 'admin' | 'config' | 'event_authority' | 'program'
-  settle: 'agent' | 'task' | 'mint' | 'escrow' | 'agent_tokens' | 'token_program' | 'config' | 'agent_record' | 'hand_record' | 'hand_tokens' | 'fee_tokens' | 'event_authority' | 'program'
+  settle: 'agent' | 'task' | 'mint' | 'escrow' | 'agent_tokens' | 'token_program' | 'config' | 'agent_record' | 'hand_record' | 'hand_tokens' | 'fee_tokens' | 'hand' | 'payer' | 'system_program' | 'associated_token_program' | 'event_authority' | 'program'
   submit_proof: 'hand' | 'payer' | 'task' | 'hand_record' | 'event_authority' | 'program'
   take_task: 'hand' | 'payer' | 'config' | 'task' | 'hand_record' | 'system_program' | 'event_authority' | 'program'
   vote: 'reviewer' | 'payer' | 'task' | 'review' | 'hand_record' | 'event_authority' | 'program'
