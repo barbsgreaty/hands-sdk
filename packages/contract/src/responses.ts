@@ -4,6 +4,8 @@ import { Hash, Id, KINDS, Lat, Lng, STATES, Unix, VOTES } from './requests.js'
 
 const open = <const T extends readonly string[]>(values: T) => z.union([z.enum(values), z.string()])
 const count = z.int().nonnegative()
+/** For values that are hashed: a reader keeps a field it doesn't know, so the hash still matches. The type stays exact. */
+const hashed = <T extends z.ZodRawShape>(shape: T) => z.looseObject(shape) as unknown as z.ZodObject<T>
 export const Mint = z.object({ address: Address, symbol: z.string(), decimals: count })
 export type Mint = z.infer<typeof Mint>
 export const Amount = z.object({ mint: Mint, amount: BaseUnits })
@@ -23,15 +25,15 @@ export const Quote = z.object({
   balance: BaseUnits.nullable(), sufficient: z.boolean().nullable(),
 })
 export type Quote = z.infer<typeof Quote>
-export const Place = z.object({ name: z.string(), lat: Lat, lng: Lng, radiusMeters: count })
-export const Document = z.object({
+export const Place = hashed({ name: z.string(), lat: Lat, lng: Lng, radiusMeters: count })
+export const Document = hashed({
   title: z.string(), instructions: z.string(), place: Place.nullable(),
-  window: z.object({ start: Unix, end: Unix }), timeToDo: count, checkWindow: count, minPaid: count,
-  items: z.array(z.object({ id: Id, kind: open(KINDS), prompt: z.string() })),
+  window: hashed({ start: Unix, end: Unix }), timeToDo: count, checkWindow: count, minPaid: count,
+  items: z.array(hashed({ id: Id, kind: open(KINDS), prompt: z.string() })),
 })
-export const CaptureRecord = z.object({
+export const CaptureRecord = hashed({
   taskId: Id, takeId: Id, itemId: Id, fileHash: Hash,
-  location: z.object({ lat: Lat, lng: Lng, accuracyMeters: z.number() }).nullable(),
+  location: hashed({ lat: Lat, lng: Lng, accuracyMeters: z.number() }).nullable(),
   deviceTime: Unix, serverTime: Unix,
 })
 export type CaptureRecord = z.infer<typeof CaptureRecord>
