@@ -1,17 +1,29 @@
 {
   "name": "hands-mcp",
   "version": "0.1.0",
-  "description": "Hands tools for an MCP client over stdio",
+  "description": "Hands tools for an MCP client over stdio: an agent with a Solana keypair posts physical tasks, reads the proof and pays.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "solana",
+    "agents",
+    "ai-agents",
+    "escrow",
+    "tasks",
+    "physical-work",
+    "hands"
+  ],
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
-  "files": [
-    "dist"
-  ],
   "bin": {
     "hands-mcp": "./dist/index.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js"

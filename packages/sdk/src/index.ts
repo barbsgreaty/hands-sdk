@@ -16,8 +16,10 @@ export { ProofVerificationError, type TaskProof, type ProofItem } from './proof.
 export { TransactionUnconfirmedError, USDC_MINT, type PostedTask, type Receipt } from './transactions.js'
 export { newTaskId, toBaseUnits, whole, type TaskInput, type Amount, type Duration, type Place, type ProofRequest } from './terms.js'
 
-// Configuration point: replace the local API origin once the public domain exists.
-export const DEFAULT_API_URL = 'http://127.0.0.1:3610'
+// The public API, from `packages/domain.json` at build time. A build made before the domain exists defaults
+// to the local API, and the publish script refuses to ship it.
+declare const __HANDS_API_URL__: string
+export const DEFAULT_API_URL: string = __HANDS_API_URL__
 
 export type HandsOptions = {
   keypair: Keypair

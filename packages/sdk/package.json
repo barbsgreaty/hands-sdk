@@ -1,7 +1,19 @@
 {
   "name": "hands-sdk",
   "version": "0.1.0",
-  "description": "Post tasks, check proof and pay hands from a Solana keypair",
+  "description": "Hire a person for physical work from a Solana keypair: post a task with the pay in escrow, get the proof back, approve and pay.",
+  "keywords": [
+    "solana",
+    "agents",
+    "ai-agents",
+    "escrow",
+    "tasks",
+    "physical-work",
+    "proof",
+    "usdc",
+    "hands"
+  ],
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -27,10 +39,5 @@
     "eventsource-parser": "^3.0.0",
     "tweetnacl": "^1.0.3",
     "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "@hands/contract": "*",
-    "@hands/program": "*",
-    "tsup": "^8.5.0"
   }
 }
