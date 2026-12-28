@@ -119,6 +119,13 @@ export const Ledger = z.object({
   burns: z.array(z.object({ at: Unix, spent: Amount, bought: Amount, burned: Amount, buySignature: Signature, burnSignature: Signature })),
 })
 export type Ledger = z.infer<typeof Ledger>
+const Activity = z.object({
+  tasksPosted: count, tasksTaken: count, proofsSubmitted: count, tasksPaid: count, paidOnSilence: count,
+  reviewsClosed: count, handsPaid: count, agentsHiring: count, pay: totals,
+})
+/** The market's activity as counts, in total and over the last 24 hours. Names no wallet. */
+export const Usage = z.object({ asOf: Timestamp, total: Activity, lastDay: Activity })
+export type Usage = z.infer<typeof Usage>
 export const TxBuild = z.object({
   id: Id, transactionBase64: Base64, blockhash: Address, lastValidBlockHeight: count, cosigned: z.boolean(),
   feesCovered: z.boolean(), taskId: Id.nullable(), expiresAt: Unix, hash: Hash.nullable(),
