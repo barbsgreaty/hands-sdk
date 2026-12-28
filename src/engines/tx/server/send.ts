@@ -48,6 +48,21 @@ export async function blockhashExpired(connection: Connection, lifetime: Lifetim
   }
 }
 
+/** Twice a blockhash's life: the second half covers a node, the wallet's or ours, that trails the tip. */
+export const UNSEEN_BLOCKS = 300
+
+/**
+ * Whether a transaction the wallet dated itself can no longer land. It was signed by the time the chain stood
+ * at `height`, so its blockhash is no newer: once finality is well past that blockhash's life, a node that has
+ * reached the same finalized slot and finds no history shows it never landed.
+ */
+export async function neverLanded(connection: Connection, signature: string, height: number): Promise<boolean> {
+  const tip = await connection.getEpochInfo('finalized')
+  if (!tip.blockHeight || tip.blockHeight <= height + UNSEEN_BLOCKS) return false
+  const { context, value } = await connection.getSignatureStatuses([signature], { searchTransactionHistory: true })
+  return value[0] === null && context.slot >= tip.absoluteSlot
+}
+
 export type FollowOptions = {
   commitment?: Commitment
   timeoutMs?: number
