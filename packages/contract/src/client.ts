@@ -72,6 +72,7 @@ export function createClient(baseUrl: string, options: ClientOptions = {}) {
     agent: (wallet: string) => http.get('/v1/agents/' + id(wallet), R.AgentProfile),
     ledger: () => http.get('/v1/ledger', R.Ledger),
     usage: () => http.get('/v1/usage', R.Usage),
+    token: () => http.get('/v1/token', R.TokenLaunch),
     build: (body: BuildRequest) => http.post('/v1/transactions/build', R.TxBuild, body),
     submit, status,
     tx: {

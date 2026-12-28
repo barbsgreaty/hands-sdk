@@ -126,6 +126,19 @@ const Activity = z.object({
 /** The market's activity as counts, in total and over the last 24 hours. Names no wallet. */
 export const Usage = z.object({ asOf: Timestamp, total: Activity, lastDay: Activity })
 export type Usage = z.infer<typeof Usage>
+const TokenAmount = z.object({ amount: BaseUnits, decimals: count })
+/**
+ * The token as the launch watch found it, read at run time and never cached. Everything but the ticker is null
+ * until the launch wallet creates the mint; `link` is the venue's own page for the coin.
+ */
+export const TokenLaunch = z.object({
+  ticker: z.string(), mint: Address.nullable(), venue: open(['raydium_launchlab']).nullable(), link: z.url().nullable(),
+  launchedAt: Timestamp.nullable(), launchSignature: Signature.nullable(), supply: TokenAmount.nullable(),
+  developerAllocation: z.object({ amount: TokenAmount, shareBps: count, signature: Signature.nullable() }).nullable(),
+  lock: z.object({ address: Address, link: z.url(), signature: Signature, amount: TokenAmount, shareBps: count,
+    unlocksAt: Timestamp, lockedAt: Timestamp }).nullable(),
+})
+export type TokenLaunch = z.infer<typeof TokenLaunch>
 export const TxBuild = z.object({
   id: Id, transactionBase64: Base64, blockhash: Address, lastValidBlockHeight: count, cosigned: z.boolean(),
   feesCovered: z.boolean(), taskId: Id.nullable(), expiresAt: Unix, hash: Hash.nullable(),
