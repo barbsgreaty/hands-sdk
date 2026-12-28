@@ -29,10 +29,11 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "hands-sdk": "^0.1.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@solana/web3.js": "1.99.0",
+    "hands-sdk": "^0.1.0",
     "sharp": "^0.34.5",
     "zod": "^4.6.7"
-  }
+  },
+  "homepage": "https://hands.guru"
 }
