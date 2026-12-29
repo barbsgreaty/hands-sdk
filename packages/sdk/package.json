@@ -40,5 +40,10 @@
     "tweetnacl": "^1.0.3",
     "zod": "^4.6.7"
   },
-  "homepage": "https://hands.guru"
+  "homepage": "https://hands.guru",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/barbsgreaty/hands-sdk.git",
+    "directory": "packages/sdk"
+  }
 }
