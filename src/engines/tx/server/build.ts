@@ -71,7 +71,7 @@ export async function buildUnsignedV0(input: BuildInput): Promise<UnsignedBuild>
 
   const simulate = async (tx: VersionedTransaction) => {
     const { value } = await connection.simulateTransaction(tx, { sigVerify: false, commitment: 'confirmed', minContextSlot: latest.context.slot })
-    if (value.err) throw failureFromLogs('simulation', value.logs, registry)
+    if (value.err) throw Object.assign(failureFromLogs('simulation', value.logs, registry), { cause: value.err })
     if (value.unitsConsumed === undefined) throw new TxError('simulation', 'The RPC did not report compute usage.')
     return value.unitsConsumed
   }
